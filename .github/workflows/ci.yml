@@ -14,7 +14,28 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Register CI gate
-        run: echo "CI gate registered!"
+      - name: Validate ledger files
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/check_ledger.sh batches/*.csv tests/sample_batches/*.csv
+
+      - name: Generate production report
+        run: ./scripts/generate_ledger.sh
+
+      - name: Generate sample report
+        run: |
+          REPORT_OUTPUT=sample_REPORT.md ./scripts/generate_ledger.sh tests/sample_batches/sample.csv
+
+      - name: Compare expected output
+        run: diff -u tests/expected_output.txt sample_REPORT.md
+
+      - name: Add report to job summary
+        run: cat REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-ledger-report
+          path: REPORT.md
